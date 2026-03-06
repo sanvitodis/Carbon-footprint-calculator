@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EarthPrint Nepal — Carbon Footprint Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:    #0d1a0f;
+  --deep:   #0f1f12;
+  --forest: #163320;
+  --moss:   #1e4229;
+  --leaf:   #2d6b47;
+  --sage:   #4a9c6d;
+  --mint:   #72c494;
+  --foam:   #a8dfc0;
+  --amber:  #c9813a;
+  --ember:  #e05c3a;
+  --gold:   #d4a843;
+  --sky:    #5ba8d4;
+  --text:   #e8f4ec;
+  --muted:  #7aab8a;
+  --faint:  #2a4a33;
+  --red-flag:#c0392b;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--text);font-family:'Outfit',sans-serif;font-weight:300;min-height:100vh;overflow-x:hidden}
+
+/* ── BG ── */
+.bg-canvas{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.16}
+.orb-1{width:700px;height:700px;background:#1e6b3a;top:-200px;left:-200px;animation:drift1 22s ease-in-out infinite}
+.orb-2{width:500px;height:500px;background:#0d3d20;bottom:-100px;right:-100px;animation:drift2 28s ease-in-out infinite}
+.orb-3{width:280px;height:280px;background:#2d5a8a;top:35%;left:65%;animation:drift3 18s ease-in-out infinite}
+@keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,40px) scale(1.07)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-40px,-55px) scale(1.05)}}
+@keyframes drift3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(25px,-45px) scale(.93)}}
+.grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:256px}
+.particles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.particle{position:absolute;width:5px;height:5px;border-radius:50% 0;background:var(--leaf);opacity:0;animation:fall linear infinite}
+.particle:nth-child(1){left:8%;animation-duration:13s;animation-delay:0s}
+.particle:nth-child(2){left:22%;width:4px;height:4px;animation-duration:17s;animation-delay:4s}
+.particle:nth-child(3){left:44%;width:3px;height:3px;animation-duration:11s;animation-delay:8s}
+.particle:nth-child(4){left:63%;animation-duration:15s;animation-delay:2s}
+.particle:nth-child(5){left:79%;width:4px;height:4px;animation-duration:19s;animation-delay:6s}
+.particle:nth-child(6){left:91%;width:3px;height:3px;animation-duration:12s;animation-delay:10s}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:0}10%{opacity:.18}90%{opacity:.11}100%{transform:translateY(110vh) rotate(360deg);opacity:0}}
+
+/* ── LAYOUT ── */
+.wrap{position:relative;z-index:1;max-width:840px;margin:0 auto;padding:56px 28px 100px}
+
+/* ── HEADER ── */
+header{margin-bottom:48px;animation:riseIn .9s cubic-bezier(.16,1,.3,1) both}
+.wordmark{display:inline-flex;align-items:center;gap:12px;margin-bottom:28px}
+.wordmark-icon{width:40px;height:40px;border:1.5px solid var(--sage);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;position:relative}
+.wordmark-icon::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px solid rgba(114,196,148,.2)}
+.wordmark-text{font-family:'Cormorant Garamond',serif;font-size:14px;letter-spacing:5px;text-transform:uppercase;color:var(--sage);font-weight:400}
+.hero-title{font-family:'Cormorant Garamond',serif;font-size:clamp(46px,8vw,88px);font-weight:300;line-height:.95;letter-spacing:-2px;margin-bottom:16px}
+.hero-title em{font-style:italic;color:var(--mint)}
+.hero-sub{font-size:14px;color:var(--muted);max-width:480px;line-height:1.8}
+
+/* ── FACTS TICKER ── */
+.facts-strip{
+  border:1px solid rgba(74,156,109,.2);border-radius:16px;
+  background:linear-gradient(135deg,rgba(22,51,32,.6),rgba(15,31,18,.7));
+  overflow:hidden;margin-bottom:44px;position:relative;
+  animation:riseIn .9s .15s cubic-bezier(.16,1,.3,1) both;
+}
+.facts-strip::before{content:'🇳🇵 DID YOU KNOW';position:absolute;left:0;top:0;bottom:0;width:140px;background:linear-gradient(135deg,var(--moss),var(--leaf));display:flex;align-items:center;justify-content:center;font-size:10px;letter-spacing:2px;font-weight:600;color:var(--foam);z-index:2;padding:0 16px;text-align:center;line-height:1.4}
+.facts-track-wrap{margin-left:140px;overflow:hidden;padding:16px 20px}
+.facts-track{display:flex;gap:0;white-space:nowrap;animation:ticker 40s linear infinite}
+.facts-track:hover{animation-play-state:paused}
+.fact-item{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--foam);padding-right:60px}
+.fact-dot{width:5px;height:5px;background:var(--mint);border-radius:50%;flex-shrink:0}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* ── STATIC FACTS CARDS ── */
+.facts-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:48px;animation:riseIn .9s .2s cubic-bezier(.16,1,.3,1) both}
+.fact-card{background:linear-gradient(135deg,rgba(22,51,32,.5),rgba(15,31,18,.6));border:1px solid rgba(74,156,109,.15);border-radius:14px;padding:18px;text-align:center;transition:transform .2s,border-color .2s}
+.fact-card:hover{transform:translateY(-3px);border-color:rgba(74,156,109,.35)}
+.fact-card-icon{font-size:24px;margin-bottom:8px}
+.fact-card-num{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:600;color:var(--mint);line-height:1;margin-bottom:4px}
+.fact-card-label{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* ── PROGRESS ── */
+.progress-track{height:2px;background:var(--faint);border-radius:1px;margin-bottom:12px;overflow:hidden;animation:riseIn .9s .25s both}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--leaf),var(--mint));border-radius:1px;transition:width .6s cubic-bezier(.16,1,.3,1);width:25%}
+.step-labels{display:flex;justify-content:space-between;margin-bottom:48px}
+.step-lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--faint);transition:color .3s}
+.step-lbl.active{color:var(--mint)}
+.step-lbl.done{color:var(--leaf)}
+
+/* ── SECTIONS ── */
+.section{display:none}
+.section.active{display:block;animation:riseIn .5s cubic-bezier(.16,1,.3,1) both}
+.sec-eyebrow{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--sage);margin-bottom:10px;font-weight:500}
+.sec-heading{font-family:'Cormorant Garamond',serif;font-size:clamp(30px,5vw,46px);font-weight:300;line-height:1.1;margin-bottom:8px;letter-spacing:-.5px}
+.sec-desc{font-size:14px;color:var(--muted);margin-bottom:36px;line-height:1.7}
+
+/* ── CARDS ── */
+.card{background:linear-gradient(135deg,rgba(30,66,41,.55),rgba(22,51,32,.4));border:1px solid rgba(74,156,109,.15);border-radius:20px;padding:26px 26px 22px;margin-bottom:14px;backdrop-filter:blur(12px);transition:border-color .25s,transform .25s,box-shadow .25s;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(114,196,148,.3),transparent)}
+.card:hover{border-color:rgba(74,156,109,.35);transform:translateY(-2px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card-tag{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--sage);margin-bottom:7px;font-weight:500}
+.card-q{font-size:15px;color:var(--foam);margin-bottom:20px;line-height:1.5;font-weight:400}
+
+/* ── TRANSPORT GRID ── */
+.transport-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.transport-item{background:rgba(13,26,15,.5);border:1px solid rgba(74,156,109,.15);border-radius:14px;padding:16px;transition:border-color .2s}
+.transport-item:hover{border-color:rgba(74,156,109,.3)}
+.ti-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ti-icon{font-size:20px;width:36px;height:36px;background:rgba(30,66,41,.6);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ti-name{font-size:13px;color:var(--foam);font-weight:400;line-height:1.3}
+.ti-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.ti-field{display:flex;flex-direction:column;gap:6px}
+.ti-field label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.ti-field input{background:rgba(13,26,15,.7);border:1px solid rgba(74,156,109,.2);color:var(--text);border-radius:10px;padding:10px 14px;font-size:14px;font-family:'Outfit',sans-serif;font-weight:300;outline:none;width:100%;transition:border-color .2s,box-shadow .2s}
+.ti-field input:focus{border-color:var(--sage);box-shadow:0 0 0 3px rgba(74,156,109,.12)}
+.ti-field input::placeholder{color:var(--faint)}
+
+/* ── INPUTS ── */
+.cols{display:grid;gap:14px}
+.cols-2{grid-template-columns:1fr 1fr}
+.cols-3{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:7px}
+.field label{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.field input,.field select{background:rgba(13,26,15,.6);border:1px solid rgba(74,156,109,.2);color:var(--text);border-radius:12px;padding:12px 16px;font-size:15px;font-family:'Outfit',sans-serif;font-weight:300;transition:border-color .2s,box-shadow .2s;outline:none;width:100%}
+.field input:focus,.field select:focus{border-color:var(--sage);box-shadow:0 0 0 4px rgba(74,156,109,.12)}
+.field select option{background:var(--deep)}
+.field input::placeholder{color:var(--faint)}
+
+/* Slider */
+.slider-row{display:flex;align-items:center;gap:18px}
+input[type=range]{flex:1;-webkit-appearance:none;height:3px;background:var(--faint);border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--mint);cursor:pointer;border:3px solid var(--ink);box-shadow:0 0 0 3px rgba(114,196,148,.25),0 4px 10px rgba(0,0,0,.4);transition:box-shadow .2s,transform .2s}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 0 0 6px rgba(114,196,148,.2);transform:scale(1.1)}
+.slider-val{min-width:80px;text-align:right;font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;color:var(--mint)}
+
+/* Pills */
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill input{display:none}
+.pill label{display:block;padding:8px 18px;border:1px solid rgba(74,156,109,.22);border-radius:999px;font-size:13px;cursor:pointer;color:var(--muted);transition:all .2s;font-weight:400}
+.pill label:hover{border-color:var(--sage);color:var(--foam)}
+.pill input:checked+label{background:linear-gradient(135deg,var(--moss),var(--leaf));border-color:var(--sage);color:var(--foam);box-shadow:0 4px 14px rgba(45,107,71,.4)}
+
+/* Buttons */
+.nav-row{display:flex;align-items:center;justify-content:space-between;margin-top:40px;gap:12px}
+.btn{padding:14px 32px;border-radius:14px;font-size:14px;font-family:'Outfit',sans-serif;font-weight:500;cursor:pointer;border:none;transition:all .25s;letter-spacing:.5px}
+.btn-next{background:linear-gradient(135deg,var(--leaf),var(--sage));color:#0a1a0d;flex:1;max-width:210px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 28px rgba(45,107,71,.4)}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(45,107,71,.5);background:linear-gradient(135deg,var(--sage),var(--mint))}
+.btn-back{background:transparent;color:var(--muted);border:1px solid rgba(74,156,109,.2)}
+.btn-back:hover{color:var(--text);border-color:var(--sage)}
+.btn-calc{max-width:none;width:100%;padding:18px 36px;font-size:16px;border-radius:16px}
+
+/* ─── DASHBOARD ─── */
+#dashboard{display:none}
+.score-hero{position:relative;overflow:hidden;border-radius:28px;background:linear-gradient(145deg,rgba(22,51,32,.9),rgba(15,31,18,.95));border:1px solid rgba(74,156,109,.2);padding:56px 40px 48px;margin-bottom:24px;text-align:center;animation:riseIn .7s cubic-bezier(.16,1,.3,1) both}
+.score-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--mint) 40%,var(--gold) 70%,transparent)}
+.hero-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 50% at 50% 0%,rgba(74,156,109,.12),transparent 70%)}
+.s-eyebrow{font-size:10px;letter-spacing:5px;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.s-number{font-family:'Cormorant Garamond',serif;font-size:clamp(76px,14vw,128px);font-weight:300;line-height:1;letter-spacing:-4px;margin-bottom:4px;display:inline-block}
+.s-unit{font-size:13px;color:var(--muted);margin-bottom:28px;letter-spacing:1px}
+.gauge-outer{width:210px;height:105px;margin:0 auto 24px}
+.gauge-svg{width:100%;overflow:visible}
+.s-badge{display:inline-flex;align-items:center;gap:8px;padding:9px 24px;border-radius:999px;font-size:13px;font-weight:500;letter-spacing:.5px;margin-bottom:14px;backdrop-filter:blur(8px)}
+.s-compare{font-size:13px;color:var(--muted);line-height:1.7}
+.s-compare strong{color:var(--foam)}
+
+/* Nepal context box */
+.nepal-context{background:linear-gradient(135deg,rgba(22,51,32,.5),rgba(15,31,18,.6));border:1px solid rgba(74,156,109,.18);border-radius:16px;padding:18px 22px;margin-top:20px;font-size:13px;color:var(--muted);line-height:1.7;text-align:left}
+.nepal-context strong{color:var(--foam)}
+
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.bcard{background:linear-gradient(145deg,rgba(22,51,32,.6),rgba(15,31,18,.8));border:1px solid rgba(74,156,109,.14);border-radius:18px;padding:22px;transition:transform .2s,border-color .2s;animation:riseIn .6s cubic-bezier(.16,1,.3,1) both}
+.bcard:hover{transform:translateY(-3px);border-color:rgba(74,156,109,.3)}
+.bcard-top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.bcard-icon{width:38px;height:38px;border-radius:10px;background:rgba(13,26,15,.6);display:flex;align-items:center;justify-content:center;font-size:17px;border:1px solid rgba(74,156,109,.15)}
+.bcard-name{font-size:13px;color:var(--muted);letter-spacing:.4px}
+.bcard-num{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:600;line-height:1;margin-bottom:3px}
+.bcard-sub{font-size:11px;color:var(--muted)}
+.bar-track{height:3px;background:rgba(74,156,109,.1);border-radius:2px;margin-top:12px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;transition:width 1.2s cubic-bezier(.16,1,.3,1);width:0}
+
+.chart-panel{background:linear-gradient(145deg,rgba(22,51,32,.5),rgba(15,31,18,.7));border:1px solid rgba(74,156,109,.14);border-radius:18px;padding:24px;margin-bottom:24px;animation:riseIn .6s .1s cubic-bezier(.16,1,.3,1) both}
+.panel-title{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:22px}
+.bar-chart{display:flex;align-items:flex-end;gap:10px;height:120px}
+.bc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bc-bar{width:100%;border-radius:6px 6px 0 0;min-height:4px;transition:height 1s cubic-bezier(.16,1,.3,1);position:relative}
+.bc-bar::after{content:attr(data-val);position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--foam);font-weight:500;white-space:nowrap}
+.bc-label{font-size:10px;color:var(--muted);text-align:center;line-height:1.3}
+
+.tips-panel{animation:riseIn .6s .2s cubic-bezier(.16,1,.3,1) both}
+.tips-heading{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;margin-bottom:18px;color:var(--foam);letter-spacing:-.5px}
+.tip{display:flex;align-items:flex-start;gap:14px;background:linear-gradient(135deg,rgba(22,51,32,.45),rgba(15,31,18,.6));border:1px solid rgba(74,156,109,.12);border-radius:14px;padding:16px 20px;margin-bottom:9px;transition:transform .2s,border-color .2s,box-shadow .2s}
+.tip:hover{transform:translateX(5px);border-color:rgba(74,156,109,.3);box-shadow:-4px 0 18px rgba(45,107,71,.13)}
+.tip-ico{font-size:18px;flex-shrink:0;margin-top:2px}
+.tip-txt{font-size:13px;color:var(--foam);line-height:1.6;margin-bottom:3px}
+.tip-save{font-size:11px;color:var(--mint);font-weight:500}
+
+.restart-btn{display:block;margin:40px auto 0;background:transparent;border:1px solid rgba(74,156,109,.2);color:var(--muted);padding:12px 32px;border-radius:12px;font-family:'Outfit',sans-serif;font-size:13px;cursor:pointer;transition:all .2s;letter-spacing:.5px}
+.restart-btn:hover{border-color:var(--sage);color:var(--text)}
+
+@keyframes riseIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+
+@media(max-width:640px){
+  .cols-2,.cols-3,.transport-grid,.facts-cards{grid-template-columns:1fr}
+  .dash-grid{grid-template-columns:1fr}
+  .hero-title{letter-spacing:-1px}
+  .nav-row{flex-wrap:wrap}
+  .btn-back{width:100%}
+  .btn-next{max-width:none}
+  .facts-strip::before{display:none}
+  .facts-track-wrap{margin-left:0}
+  .bar-chart{gap:5px}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-canvas">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+<div class="grain"></div>
+<div class="particles">
+  <div class="particle"></div><div class="particle"></div>
+  <div class="particle"></div><div class="particle"></div>
+  <div class="particle"></div><div class="particle"></div>
+</div>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="wordmark">
+      <div class="wordmark-icon">🏔️</div>
+      <div class="wordmark-text">EarthPrint Nepal</div>
+    </div>
+    <h1 class="hero-title">Know your<br><em>carbon story.</em></h1>
+    <p class="hero-sub">A personalised carbon footprint calculator built for Nepal — your lifestyle, your emissions, your impact on the Himalayas.</p>
+  </header>
+
+  <!-- FACTS TICKER -->
+  <div class="facts-strip">
+    <div class="facts-track-wrap">
+      <div class="facts-track" id="facts-track">
+        <!-- duplicated for seamless loop, filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- FACT CARDS -->
+  <div class="facts-cards">
+    <div class="fact-card">
+      <div class="fact-card-icon">🌡️</div>
+      <div class="fact-card-num">1.8°C</div>
+      <div class="fact-card-label">Nepal's average temperature rise since 1975 — twice the global average</div>
+    </div>
+    <div class="fact-card">
+      <div class="fact-card-icon">🧊</div>
+      <div class="fact-card-num">3,800+</div>
+      <div class="fact-card-label">Glaciers in Nepal, many shrinking at accelerating rates</div>
+    </div>
+    <div class="fact-card">
+      <div class="fact-card-icon">💨</div>
+      <div class="fact-card-num">1.0t</div>
+      <div class="fact-card-label">Average Nepali's annual CO₂ footprint — far below the global 7t average</div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="step-labels">
+    <span class="step-lbl active" id="sl-0">Household</span>
+    <span class="step-lbl"        id="sl-1">Transport</span>
+    <span class="step-lbl"        id="sl-2">Diet</span>
+    <span class="step-lbl"        id="sl-3">Shopping</span>
+  </div>
+
+  <!-- ═══════════ WIZARD ═══════════ -->
+  <div id="wizard">
+
+    <!-- STEP 0 — Household -->
+    <div class="section active" id="sec-0">
+      <div class="sec-eyebrow">Step 1 of 4</div>
+      <h2 class="sec-heading">Your Household</h2>
+      <p class="sec-desc">Tell us about your home and how you use electricity.</p>
+
+      <div class="card">
+        <div class="card-tag">Family Size</div>
+        <div class="card-q">How many people share your home?</div>
+        <div class="slider-row">
+          <input type="range" id="family-size" min="1" max="12" value="4"
+            oninput="document.getElementById('fsv').textContent=this.value+(+this.value===1?' person':' people')">
+          <div class="slider-val" id="fsv">4 people</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">Home Electricity</div>
+        <div class="card-q">On average, how many hours per day do you use electricity at home?</div>
+        <div class="slider-row">
+          <input type="range" id="elec-hours" min="1" max="24" value="6"
+            oninput="document.getElementById('ehv').textContent=this.value+' hrs/day'">
+          <div class="slider-val" id="ehv">6 hrs/day</div>
+        </div>
+        <br>
+        <div class="field" style="margin-top:6px">
+          <label>Primary electricity source</label>
+          <select id="elec-source">
+            <option value="0.08">Nepal grid (mostly hydro ⚡)</option>
+            <option value="0.35">Mixed — hydro + diesel backup</option>
+            <option value="0.65">Mostly diesel generator</option>
+            <option value="0.02">Solar panels (own system)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <div></div>
+        <button class="btn btn-next" onclick="goTo(1)">Next →</button>
+      </div>
+    </div>
+
+    <!-- STEP 1 — Transport -->
+    <div class="section" id="sec-1">
+      <div class="sec-eyebrow">Step 2 of 4</div>
+      <h2 class="sec-heading">Getting Around</h2>
+      <p class="sec-desc">Enter the weekly distance (km) you travel by each mode. Leave blank or 0 if you don't use it.</p>
+
+      <div class="card">
+        <div class="card-tag">Personal Vehicles</div>
+        <div class="card-q">Weekly km driven in your own vehicle</div>
+        <div class="transport-grid">
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🛻</div>
+              <div><div class="ti-name">Car / Jeep</div><div class="ti-sub">Petrol or diesel</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-car" value="0" min="0" placeholder="0"></div>
+          </div>
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🏍️</div>
+              <div><div class="ti-name">Motorbike / Scooter</div><div class="ti-sub">Petrol</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-moto" value="40" min="0" placeholder="0"></div>
+          </div>
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">⚡</div>
+              <div><div class="ti-name">Electric Vehicle</div><div class="ti-sub">E-scooter, EV car</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-ev" value="0" min="0" placeholder="0"></div>
+          </div>
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🚲</div>
+              <div><div class="ti-name">Bicycle</div><div class="ti-sub">Zero emissions 🌱</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-bike" value="0" min="0" placeholder="0"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">Public Transport — Weekly Distance (km)</div>
+        <div class="card-q">How far do you travel each week by public or shared transport?</div>
+        <div class="transport-grid">
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🚌</div>
+              <div><div class="ti-name">Local Bus / Microbus</div><div class="ti-sub">Sajha, city bus</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-bus" value="20" min="0" placeholder="0"></div>
+          </div>
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🚐</div>
+              <div><div class="ti-name">Tempo / Minibus</div><div class="ti-sub">Three-wheeler, hatchback</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-tempo" value="0" min="0" placeholder="0"></div>
+          </div>
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🛺</div>
+              <div><div class="ti-name">Auto-Rickshaw / Taxi</div><div class="ti-sub">Metered, shared</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-taxi" value="0" min="0" placeholder="0"></div>
+          </div>
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🏔️</div>
+              <div><div class="ti-name">Long-distance Bus</div><div class="ti-sub">Intercity, highway</div></div>
+            </div>
+            <div class="ti-field"><label>km/week (avg)</label><input type="number" id="t-longbus" value="0" min="0" placeholder="0"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">Ride-hailing Apps — Weekly Distance (km)</div>
+        <div class="card-q">Weekly km travelled via app-based ride services</div>
+        <div class="transport-grid">
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🟠</div>
+              <div><div class="ti-name">Pathao Bike</div><div class="ti-sub">Motorbike ride-share</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-pathao-bike" value="0" min="0" placeholder="0"></div>
+          </div>
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🟠</div>
+              <div><div class="ti-name">Pathao Car</div><div class="ti-sub">Car ride-share</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-pathao-car" value="0" min="0" placeholder="0"></div>
+          </div>
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🔵</div>
+              <div><div class="ti-name">inDrive</div><div class="ti-sub">Negotiated car ride</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-indrive" value="0" min="0" placeholder="0"></div>
+          </div>
+          <div class="transport-item">
+            <div class="ti-head">
+              <div class="ti-icon">🚖</div>
+              <div><div class="ti-name">Tootle / Other App</div><div class="ti-sub">Other ride-hailing</div></div>
+            </div>
+            <div class="ti-field"><label>km/week</label><input type="number" id="t-other-app" value="0" min="0" placeholder="0"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">Flights per Year</div>
+        <div class="card-q">How many times do you fly each year?</div>
+        <div class="cols cols-3">
+          <div class="field">
+            <label>Domestic (KTM↔PKR etc.)</label>
+            <input type="number" id="fl-dom" value="0" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Regional (India, Thailand…)</label>
+            <input type="number" id="fl-reg" value="0" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label>International long-haul</label>
+            <input type="number" id="fl-int" value="0" min="0" placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-back" onclick="goTo(0)">← Back</button>
+        <button class="btn btn-next" onclick="goTo(2)">Next →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 — Diet -->
+    <div class="section" id="sec-2">
+      <div class="sec-eyebrow">Step 3 of 4</div>
+      <h2 class="sec-heading">What You Eat</h2>
+      <p class="sec-desc">Dal bhat, buff, chicken — food choices matter a lot for your carbon footprint.</p>
+
+      <div class="card">
+        <div class="card-tag">Diet Type</div>
+        <div class="card-q">Which best describes your typical diet?</div>
+        <div class="pills">
+          <div class="pill"><input type="radio" name="diet" id="d1" value="3.1" ><label for="d1">Heavy Meat (beef/buff daily)</label></div>
+          <div class="pill"><input type="radio" name="diet" id="d2" value="2.2" checked><label for="d2">Average Nepali (rice, dal, chicken)</label></div>
+          <div class="pill"><input type="radio" name="diet" id="d3" value="1.6"><label for="d3">Low Meat (chicken occasionally)</label></div>
+          <div class="pill"><input type="radio" name="diet" id="d4" value="1.0"><label for="d4">Vegetarian (dal bhat focus)</label></div>
+          <div class="pill"><input type="radio" name="diet" id="d5" value="0.7"><label for="d5">Vegan</label></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">Food Waste</div>
+        <div class="card-q">How much food do you typically throw away?</div>
+        <div class="pills">
+          <div class="pill"><input type="radio" name="waste" id="w1" value="0.8" checked><label for="w1">Very Little</label></div>
+          <div class="pill"><input type="radio" name="waste" id="w2" value="1.0"><label for="w2">Average</label></div>
+          <div class="pill"><input type="radio" name="waste" id="w3" value="1.25"><label for="w3">Quite a Bit</label></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">Food Sourcing</div>
+        <div class="card-q">Where does most of your food come from?</div>
+        <div class="pills">
+          <div class="pill"><input type="radio" name="src" id="s1" value="0.8"><label for="s1">Local market / home grown</label></div>
+          <div class="pill"><input type="radio" name="src" id="s2" value="1.0" checked><label for="s2">Mixed (local + imported)</label></div>
+          <div class="pill"><input type="radio" name="src" id="s3" value="1.2"><label for="s3">Mostly imported / supermarket</label></div>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-back" onclick="goTo(1)">← Back</button>
+        <button class="btn btn-next" onclick="goTo(3)">Next →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 — Shopping -->
+    <div class="section" id="sec-3">
+      <div class="sec-eyebrow">Step 4 of 4</div>
+      <h2 class="sec-heading">What You Buy</h2>
+      <p class="sec-desc">Clothes, electronics, and online orders all carry hidden carbon.</p>
+
+      <div class="card">
+        <div class="card-tag">Clothing</div>
+        <div class="card-q">How many new clothing items do you buy per year?</div>
+        <div class="slider-row">
+          <input type="range" id="clothing" min="0" max="80" value="12" step="2"
+            oninput="document.getElementById('clv').textContent=this.value+' items'">
+          <div class="slider-val" id="clv">12 items</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">Electronics &amp; Appliances</div>
+        <div class="card-q">New devices or appliances bought per year?</div>
+        <div class="pills">
+          <div class="pill"><input type="radio" name="elecs" id="e0" value="0"><label for="e0">None</label></div>
+          <div class="pill"><input type="radio" name="elecs" id="e1" value="120" checked><label for="e1">1–2 items</label></div>
+          <div class="pill"><input type="radio" name="elecs" id="e2" value="280"><label for="e2">3–5 items</label></div>
+          <div class="pill"><input type="radio" name="elecs" id="e3" value="560"><label for="e3">Many / upgrades often</label></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-tag">Online Shopping</div>
+        <div class="card-q">How often do you shop online (Daraz, etc.)?</div>
+        <div class="pills">
+          <div class="pill"><input type="radio" name="online" id="o1" value="30"><label for="o1">Rarely</label></div>
+          <div class="pill"><input type="radio" name="online" id="o2" value="100" checked><label for="o2">Few times/month</label></div>
+          <div class="pill"><input type="radio" name="online" id="o3" value="260"><label for="o3">Weekly</label></div>
+          <div class="pill"><input type="radio" name="online" id="o4" value="600"><label for="o4">Daily</label></div>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-back" onclick="goTo(2)">← Back</button>
+        <button class="btn btn-next btn-calc" onclick="calc()">🏔️ Calculate My Footprint</button>
+      </div>
+    </div>
+
+  </div><!-- /wizard -->
+
+  <!-- ═══════════ DASHBOARD ═══════════ -->
+  <div id="dashboard">
+
+    <div class="score-hero">
+      <div class="hero-glow"></div>
+      <div class="s-eyebrow">Your Annual Carbon Footprint</div>
+      <div class="s-number" id="s-num">0.00</div>
+      <div class="s-unit">tonnes CO₂e / year</div>
+
+      <div class="gauge-outer">
+        <svg class="gauge-svg" viewBox="0 0 220 110">
+          <defs>
+            <linearGradient id="gGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="#72c494"/>
+              <stop offset="45%"  stop-color="#d4a843"/>
+              <stop offset="100%" stop-color="#e05c3a"/>
+            </linearGradient>
+          </defs>
+          <path d="M 20 105 A 90 90 0 0 1 200 105" fill="none" stroke="rgba(74,156,109,.15)" stroke-width="13" stroke-linecap="round"/>
+          <path d="M 20 105 A 90 90 0 0 1 200 105" fill="none" stroke="url(#gGrad)" stroke-width="13" stroke-linecap="round"
+            stroke-dasharray="283" stroke-dashoffset="283" id="g-fill"/>
+          <line id="g-needle" x1="110" y1="105" x2="110" y2="22" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="110" cy="105" r="6" fill="white" opacity=".9"/>
+          <text x="8"   y="115" font-family="Outfit" font-size="9" fill="#72c494">Low</text>
+          <text x="180" y="115" font-family="Outfit" font-size="9" fill="#e05c3a">High</text>
+        </svg>
+      </div>
+
+      <div class="s-badge" id="s-badge"></div>
+      <div class="s-compare" id="s-compare"></div>
+
+      <div class="nepal-context" id="nepal-context"></div>
+    </div>
+
+    <div class="dash-grid" id="dash-grid"></div>
+
+    <div class="chart-panel">
+      <div class="panel-title">Emissions by Category (kg CO₂e / year)</div>
+      <div class="bar-chart" id="bar-chart"></div>
+    </div>
+
+    <div class="tips-panel">
+      <div class="tips-heading">🌱 Your top actions</div>
+      <div id="tips-list"></div>
+    </div>
+
+    <button class="restart-btn" onclick="restart()">← Start over</button>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+/* ── FACTS TICKER ── */
+const FACTS = [
+  "Nepal contributes less than 0.1% of global CO₂ emissions, yet faces some of its worst climate impacts",
+  "The Koshi, Gandaki and Karnali river systems are fed by glaciers that are rapidly retreating",
+  "Kathmandu Valley regularly ranks among Asia's most air-polluted cities due to vehicles and brick kilns",
+  "Nepal's per-capita footprint (~1t) is 7× lower than the global average of 7t per person",
+  "Over 80% of Nepal's electricity comes from hydropower — one of the cleanest grids in the world",
+  "Flash floods and landslides fuelled by climate change displace thousands of Nepali families each year",
+  "Switching from a petrol bike to an electric scooter in Nepal can cut transport emissions by up to 85%",
+  "Agriculture accounts for nearly 40% of Nepal's total greenhouse gas emissions",
+  "Nepal lost about 1.3% of its forest cover per year during the 1990s; conservation has since improved",
+  "The 2015 earthquake destroyed hundreds of thousands of homes — climate-resilient rebuilding matters",
+];
+(function initTicker(){
+  const doubled = [...FACTS,...FACTS];
+  const track = document.getElementById('facts-track');
+  track.innerHTML = doubled.map(f=>`<span class="fact-item"><span class="fact-dot"></span>${f}</span>`).join('');
+})();
+
+/* ── WIZARD STATE ── */
+let step = 0;
+const slIds = ['sl-0','sl-1','sl-2','sl-3'];
+const pcts  = ['25%','50%','75%','100%'];
+
+function goTo(n){
+  document.getElementById(`sec-${step}`).classList.remove('active');
+  slIds.forEach((id,i)=>{
+    const e=document.getElementById(id);
+    e.classList.remove('active','done');
+    if(i<n)e.classList.add('done');
+    if(i===n)e.classList.add('active');
+  });
+  step=n;
+  document.getElementById(`sec-${n}`).classList.add('active');
+  document.getElementById('progress-fill').style.width=pcts[n];
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function radio(name){
+  const el=document.querySelector(`input[name="${name}"]:checked`);
+  return el?parseFloat(el.value):0;
+}
+function num(id){ return parseFloat(document.getElementById(id).value)||0; }
+
+/* ── EMISSION FACTORS ── */
+// kg CO2e per km
+const EF = {
+  car:        0.192,   // petrol car, South Asian avg
+  moto:       0.103,   // petrol motorbike
+  ev:         0.012,   // Nepal hydro grid
+  bike:       0.0,
+  bus:        0.045,   // local bus shared
+  tempo:      0.060,   // tempo / minibus
+  taxi:       0.140,   // taxi solo
+  longbus:    0.035,   // long-distance bus (many passengers)
+  pathao_bike:0.065,   // pathao bike (motorbike, partial sharing)
+  pathao_car: 0.150,   // pathao car (car, partial sharing)
+  indrive:    0.160,   // indrive (car, usually solo)
+  other_app:  0.120,
+};
+
+function calc(){
+  const family = num('family-size');
+
+  /* Electricity */
+  const hrs   = num('elec-hours');
+  const srcF  = parseFloat(document.getElementById('elec-source').value)||0.08;
+  const kwhYr = hrs * 365 * 1.0;        // ~1 kW avg draw for Nepal households (smaller than western)
+  const homeKg = (kwhYr * srcF * 0.82) / family;  // NEA emission factor ~0.082 kgCO2/kWh base
+
+  /* Transport — all weekly km × 52 */
+  const transKg =
+    num('t-car')         * 52 * EF.car +
+    num('t-moto')        * 52 * EF.moto +
+    num('t-ev')          * 52 * EF.ev +
+    num('t-bike')        * 52 * EF.bike +
+    num('t-bus')         * 52 * EF.bus +
+    num('t-tempo')       * 52 * EF.tempo +
+    num('t-taxi')        * 52 * EF.taxi +
+    num('t-longbus')     * 52 * EF.longbus +
+    num('t-pathao-bike') * 52 * EF.pathao_bike +
+    num('t-pathao-car')  * 52 * EF.pathao_car +
+    num('t-indrive')     * 52 * EF.indrive +
+    num('t-other-app')   * 52 * EF.other_app;
+
+  /* Flights: domestic ~185 km avg, regional ~2000 km avg, intl ~7000 km */
+  const flightKg =
+    num('fl-dom') * 185  * 0.18 * 1.9 +   // short haul radiative forcing
+    num('fl-reg') * 2000 * 0.10 * 1.9 +
+    num('fl-int') * 7000 * 0.08 * 1.9;
+
+  /* Diet */
+  const dietKg = radio('diet') * 1000 * (radio('waste')||1) * (radio('src')||1);
+
+  /* Shopping */
+  const shopKg = num('clothing')*10 + radio('elecs') + radio('online');
+
+  const totalKg = homeKg + transKg + flightKg + dietKg + shopKg;
+  const tonnes  = totalKg / 1000;
+
+  const bd = {
+    'Home Energy':{ kg:Math.round(homeKg),            icon:'⚡', color:'#72c494' },
+    'Transport':  { kg:Math.round(transKg+flightKg),  icon:'🚗', color:'#5ba8d4' },
+    'Diet':       { kg:Math.round(dietKg),             icon:'🍚', color:'#d4a843' },
+    'Shopping':   { kg:Math.round(shopKg),             icon:'🛍️', color:'#c97fd4' },
+  };
+
+  renderDash(tonnes, bd);
+}
+
+/* ── RENDER DASHBOARD ── */
+function renderDash(t, bd){
+  document.getElementById('wizard').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  /* Counter */
+  const el=document.getElementById('s-num');
+  const dur=1600,s0=performance.now();
+  (function tick(now){
+    const p=Math.min((now-s0)/dur,1),e=1-Math.pow(1-p,3);
+    el.textContent=(e*t).toFixed(2);
+    el.style.color=`hsl(${Math.max(0,120-e*t/12*120)},60%,65%)`;
+    if(p<1)requestAnimationFrame(tick);
+    else el.textContent=t.toFixed(2);
+  })(s0);
+
+  /* Gauge */
+  setTimeout(()=>{
+    const pct=Math.min(t/12,1);
+    const gf=document.getElementById('g-fill');
+    gf.style.transition='stroke-dashoffset 1.4s cubic-bezier(.16,1,.3,1)';
+    gf.style.strokeDashoffset=283-pct*283;
+    const gn=document.getElementById('g-needle');
+    const sa=-90, ea=sa+pct*180, startT=performance.now();
+    (function animN(ts){
+      const pr=Math.min((ts-startT)/1400,1),ez=1-Math.pow(1-pr,3);
+      gn.setAttribute('transform',`rotate(${sa+ez*(ea-sa)},110,105)`);
+      if(pr<1)requestAnimationFrame(animN);
+    })(startT);
+  },200);
+
+  /* Badge */
+  let bTxt,bBg,cTxt;
+  // Nepal avg = ~1t, so scale differently
+  if     (t<0.8){bTxt='🌟 Excellent';        bBg='rgba(20,55,30,.9)'; cTxt='Well below Nepal\'s average of ~1t'}
+  else if(t<1.5){bTxt='✅ Near Nepal Average';bBg='rgba(28,58,22,.9)'; cTxt='Close to Nepal\'s avg of ~1t CO₂/person'}
+  else if(t<4)  {bTxt='⚠️ Above Nepal Avg';  bBg='rgba(62,52,10,.9)'; cTxt='Above Nepal avg but below global avg (7t)'}
+  else if(t<7)  {bTxt='🔴 Near Global Avg';  bBg='rgba(72,32,10,.9)'; cTxt='Near the global average of ~7t'}
+  else          {bTxt='🚨 Very High';        bBg='rgba(72,12,10,.9)'; cTxt='Significantly above global norms'}
+
+  const badge=document.getElementById('s-badge');
+  badge.textContent=bTxt;
+  Object.assign(badge.style,{background:bBg,border:'1px solid rgba(255,255,255,.1)',color:'#e8f4ec'});
+  document.getElementById('s-compare').innerHTML=
+    `<strong>${cTxt}</strong><br>🌍 World 2050 climate target: <strong>2t per person</strong>`;
+
+  /* Nepal context */
+  const trees=Math.round(t*45);
+  const ctx=document.getElementById('nepal-context');
+  ctx.innerHTML=`🌲 To offset your footprint, Nepal would need to grow approximately <strong>${trees.toLocaleString()} trees for a year</strong>. Nepal's average emission is ~1t — you're at <strong>${t.toFixed(2)}t</strong>. Every tonne you cut protects Himalayan glaciers and downstream communities.`;
+
+  /* Breakdown cards */
+  const grid=document.getElementById('dash-grid');
+  grid.innerHTML='';
+  const totalKg=Object.values(bd).reduce((s,b)=>s+b.kg,0);
+  Object.entries(bd).forEach(([name,d],i)=>{
+    const pct=totalKg>0?Math.round(d.kg/totalKg*100):0;
+    const c=document.createElement('div');
+    c.className='bcard';
+    c.style.animationDelay=`${i*.07}s`;
+    c.innerHTML=`
+      <div class="bcard-top">
+        <div class="bcard-icon">${d.icon}</div>
+        <div class="bcard-name">${name}</div>
+      </div>
+      <div class="bcard-num" style="color:${d.color}">${(d.kg/1000).toFixed(2)}<span style="font-size:14px;color:var(--muted);font-family:Outfit;font-weight:300">t</span></div>
+      <div class="bcard-sub">${pct}% of total · ${d.kg.toLocaleString()} kg</div>
+      <div class="bar-track"><div class="bar-fill" style="background:${d.color}" data-w="${pct}%"></div></div>
+    `;
+    grid.appendChild(c);
+  });
+  setTimeout(()=>grid.querySelectorAll('.bar-fill').forEach(b=>b.style.width=b.dataset.w),350);
+
+  /* Bar chart */
+  const maxKg=Math.max(...Object.values(bd).map(b=>b.kg),1);
+  const chart=document.getElementById('bar-chart');
+  chart.innerHTML='';
+  Object.entries(bd).forEach(([name,d])=>{
+    const col=document.createElement('div');
+    col.className='bc-col';
+    col.innerHTML=`
+      <div class="bc-bar" style="height:0;background:${d.color};opacity:.85"
+        data-h="${Math.round(d.kg/maxKg*100)}%" data-val="${(d.kg/1000).toFixed(2)}t"></div>
+      <div class="bc-label">${d.icon}<br>${name}</div>
+    `;
+    chart.appendChild(col);
+  });
+  setTimeout(()=>chart.querySelectorAll('.bc-bar').forEach(b=>{
+    b.style.transition='height 1s cubic-bezier(.16,1,.3,1)';
+    b.style.height=b.dataset.h;
+  }),400);
+
+  /* Tips — Nepal-specific */
+  const allTips=[
+    {cat:'Home Energy',  ico:'💡',txt:'Switch to an energy-efficient inverter — saves electricity during load-shedding.',save:'Save 0.1–0.2t CO₂/yr'},
+    {cat:'Home Energy',  ico:'☀️',txt:'Install a solar water heater to replace gas or electric heating.',save:'Save 0.15t CO₂/yr'},
+    {cat:'Home Energy',  ico:'🔌',txt:'Unplug chargers and appliances on standby — they draw power continuously.',save:'Save 0.05t CO₂/yr'},
+    {cat:'Transport',    ico:'⚡',txt:'Switch your petrol bike to an electric scooter (Yatri, Tilvika, or Nadezhda).',save:'Save 0.3–0.6t CO₂/yr'},
+    {cat:'Transport',    ico:'🚌',txt:'Take Sajha Yatayat electric buses where available in Kathmandu.',save:'Save 0.2t CO₂/yr'},
+    {cat:'Transport',    ico:'🏍️',txt:'Share rides on Pathao Bike with colleagues — halves per-trip emissions.',save:'Save 0.1t CO₂/yr'},
+    {cat:'Transport',    ico:'🚲',txt:'Use a bicycle for short trips in your neighbourhood.',save:'Save 0.1–0.3t CO₂/yr'},
+    {cat:'Diet',         ico:'🍚',txt:'Dal bhat with local vegetables is already one of the world\'s most sustainable meals — eat more of it!',save:'Maintain low diet footprint'},
+    {cat:'Diet',         ico:'🥛',txt:'Reduce buff/meat consumption to 2–3 days per week.',save:'Save 0.3–0.5t CO₂/yr'},
+    {cat:'Diet',         ico:'🌾',txt:'Buy from local farmers markets in Asan, Kalimati, or your local bazaar.',save:'Save 0.05t CO₂/yr'},
+    {cat:'Shopping',     ico:'👕',txt:'Buy from second-hand shops or Hamrobazar instead of new clothing.',save:'Save 0.1t CO₂/yr'},
+    {cat:'Shopping',     ico:'♻️',txt:'Repair electronics at local repair shops (Mangal Bazaar, New Road) instead of replacing.',save:'Save 0.2t CO₂/yr'},
+  ];
+  const sorted=Object.entries(bd).sort((a,b)=>b[1].kg-a[1].kg).map(e=>e[0]);
+  let picked=[];
+  sorted.forEach(cat=>{
+    const ct=allTips.filter(t=>t.cat===cat&&!picked.includes(t));
+    if(ct[0])picked.push(ct[0]);
+    if(ct[1])picked.push(ct[1]);
+  });
+  const list=document.getElementById('tips-list');
+  list.innerHTML='';
+  picked.slice(0,7).forEach(t=>{
+    const el=document.createElement('div');
+    el.className='tip';
+    el.innerHTML=`<div class="tip-ico">${t.ico}</div><div><div class="tip-txt">${t.txt}</div><div class="tip-save">${t.save}</div></div>`;
+    list.appendChild(el);
+  });
+}
+
+function restart(){
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('wizard').style.display='';
+  document.getElementById(`sec-${step}`).classList.remove('active');
+  step=0;
+  document.getElementById('sec-0').classList.add('active');
+  document.getElementById('progress-fill').style.width='25%';
+  slIds.forEach((id,i)=>{
+    const e=document.getElementById(id);
+    e.classList.remove('active','done');
+    if(i===0)e.classList.add('active');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
